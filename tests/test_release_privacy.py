@@ -9,6 +9,16 @@ from tools.production import privacy as p
 
 
 class Privacy(unittest.TestCase):
+    def test_personal_spotify_files_and_tokens_are_private(self):
+        for name in ('usr/libexec/soloist', 'soloist.previous', 'soloist_release_arm32.tar.gz',
+                     'spotify-auth.json', '.spotify-auth.json.reborn-new', 'spotify_keys'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                p.check_name(name)
+        for field in ('soloist_api_key', 'access_token', 'refresh_token'):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                p.check_json({'nested': [{field: 'example'}]}, 'settings.json')
+        p.check_name('usr/lib/reborn/libpulse.so.0')
+
     def test_large_and_split_private_key_rejected(self):
         for prefix in (b'x'*70000, b'x'*(65536-12)):
             with self.assertRaisesRegex(ValueError, 'private_state_content'):

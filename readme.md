@@ -1,3 +1,5 @@
+> **Spotify community preview** · [Native candidate build](docs/SPOTIFY.md) · [Setup guide](https://jpe230.github.io/Y2Reborn/setup/). Source only. Upstream downloads below install the standard player.
+
 # Y2Linux
 
 **A new life for the Innioasis Y2.** Y2Linux replaces the player's stock Android system with a small, fast Linux

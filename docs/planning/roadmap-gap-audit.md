@@ -1,5 +1,17 @@
 # Roadmap gap audit
 
+## Spotify community fork · source review · 2026-12-18
+
+Baseline 322 (133fb2e6) and Reborn ec1c0c9e. The [retained report](../validation/Y2-LINUX-1.0-BETA-9.3.69.md)
+covers upstream display recovery. Owner playback observations on development hardware cover
+only the modified player, with occasional timeline and audio problems. No native fork
+image or CE upgrade has been tested. Upstream issues #187 (storage on first install)
+and #189 (persisting a custom frontend) give context only. No upstream milestones change.
+The owner requested a source-built public image with neither keys nor Soloist.
+Keep all hardware, calibration, recovery and distribution gates. Packaging is blocked
+on the supported host and verified stock layout. Before any release, test first boot,
+upgrade, rollback, SSH absence, pairing and persistent installation on hardware.
+
 ## POWER-FINAL-06 INFRASYS power-down bring-up admission — 2026-10-09
 
 Standing milestone-boundary audit before materially changing hardware/memory scope, using real hardware

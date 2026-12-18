@@ -288,8 +288,11 @@ def validate_rootfs(out,build,m):
             require(raw[:6]==b'\x7fELF\x01\x01' and struct.unpack_from('<H',raw,18)[0]==40,
                     'Reborn ARM application file '+name)
         require('usr/bin/y2player' not in members,'no obsolete Y2PlayerNative executable assertion')
-        require(members['root/.ssh'].issym() and members['root/.ssh'].linkname=='/data/ssh/authorized_keys.d','persistent public authorization')
-        require(members['etc/dropbear'].issym() and members['etc/dropbear'].linkname=='/data/ssh/host-keys','persistent generated host keys')
+        forbidden = {'root/.ssh', 'etc/dropbear', 'usr/bin/ssh', 'usr/bin/scp', 'usr/sbin/dropbear', 'etc/init.d/S50dropbear',
+                     'usr/libexec/y2/ssh-supervise', 'usr/libexec/y2-sftp-server', 'usr/libexec/sftp-server'}
+        require(forbidden.isdisjoint(members), 'no production SSH service')
+        require(not any(posixpath.basename(n) in ('soloist', 'spotify-auth.json', 'authorized_keys', 'report-upload.json', 'lastfm-api.json')
+                        for n in members), 'no Soloist binary or personal setup')
         dbus_uid=dbus_gid=None
         for row in read('etc/passwd').decode().splitlines():
             fields=row.split(':')
@@ -350,7 +353,7 @@ def validate_rootfs(out,build,m):
                 require(run('debugfs','-R','cat /'+resolve(name),str(out/'Y2ROOT.img'))==content,'graphics raw ext4/tar agreement '+name)
             require(not any(name in members for name in ('usr/lib/dri/swrast_dri.so','usr/bin/Xorg','usr/bin/weston')), 'no software/desktop graphics fallback')
         if m.get('platform_api_version') == 1:
-            for name in ('usr/sbin/y2-update-core','usr/sbin/y2-audio-contract','usr/libexec/y2-sftp-server',
+            for name in ('usr/sbin/y2-update-core','usr/sbin/y2-audio-contract','usr/lib/reborn/libpulse.so.0',
                          'usr/sbin/y2-bt-observe','usr/sbin/y2-bt-afh','usr/bin/reborn-bench','usr/sbin/y2-platform'):
                 content=read(name)
                 require(content[:6]==b'\x7fELF\x01\x01' and struct.unpack_from('<H',content,18)[0]==40,'platform ARM binary '+name)
@@ -406,11 +409,9 @@ def validate_rootfs(out,build,m):
                     require(run('debugfs','-R','cat /etc/y2linux/'+name,str(out/'Y2ROOT.img'))==content,
                             'configuration ext4 identity '+name)
             validate_ssh_programs(members)
-            require(b'-l usb0' in read('etc/default/dropbear'),'SSH explicitly bound to USB interface')
-        for name in ('bin/busybox','sbin/init','sbin/blkid','sbin/e2fsck','sbin/ip','usr/sbin/dropbear','usr/bin/aplay','usr/bin/amixer','usr/bin/evtest','usr/bin/strace'):
+        for name in ('bin/busybox','sbin/init','sbin/blkid','sbin/e2fsck','sbin/ip','usr/bin/aplay','usr/bin/amixer','usr/bin/evtest','usr/bin/strace'):
             raw=read(name);require(raw[:6]==b'\x7fELF\x01\x01' and struct.unpack_from('<H',raw,18)[0]==40,'ARM userspace '+name)
             require(struct.unpack_from('<I',raw,36)[0]&0x400,'hard-float '+name)
-        require(b'-s -g -j -k -p 10.42.0.1:22' in read('etc/default/dropbear'),'key-only SSH')
         require(b'root:$6$y2linux$disabled:' in read('etc/shadow'),'password disabled')
         release=(build/'kernel/include/config/kernel.release').read_text().strip()
         require('display.ko' not in members and not any('.ko' in n and n.startswith('lib/modules/') for n in members),'kernel modules must be owned by BOOTIMG')

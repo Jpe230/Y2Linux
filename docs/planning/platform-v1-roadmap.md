@@ -1,5 +1,11 @@
 # Platform v1 roadmap
 
+## Community Spotify preview · 2026-12-18
+
+[Source review](roadmap-gap-audit.md) permits offline fork development only.
+Build the audio shim with the player. Provision Soloist on device after installation.
+Pending hardware validation and independent signing, keep public firmware and OTA on hold.
+
 ## Current state — 2026-10-16: Y2Linux 1.0 Beta 7.6 (Baseline 67)
 
 The public beta line is current: **1.0 Beta 7.6** (`baseline-67`, update sequence 6100) is the latest GitHub release;

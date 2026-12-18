@@ -24,6 +24,8 @@ def check_name(name):
     low = str(path).lower()
     if (PROTECTED.fullmatch(path.name) or low.startswith(PRIVATE_TREES)
             or low == 'etc/wpa_supplicant.conf'
+            or path.name in ('soloist', 'soloist.previous', 'spotify-auth.json', 'spotify_keys')
+            or path.name.startswith(('soloist_release_', '.spotify-auth.json.'))
             or path.name in ('authorized_keys', 'authorized_keys2', 'library.db', 'session.json',
                              'lastfm.json', 'scrobbles.jsonl', '.scrobbler.log',
                              '.ash_history', '.bash_history', '.python_history')
@@ -43,7 +45,7 @@ def check_stream(stream, name):
 def check_json(value, name):
     if isinstance(value, dict):
         for key, item in value.items():
-            if key.lower() in ('password', 'passphrase', 'psk', 'private_key', 'linkkey',
+            if key.lower() in ('soloist_api_key', 'access_token', 'refresh_token', 'password', 'passphrase', 'psk', 'private_key', 'linkkey',
                                 'longtermkey', 'identityresolvingkey') and item not in (None, '', False):
                 raise ValueError('private_state_json:'+name)
             check_json(item, name)

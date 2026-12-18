@@ -15,6 +15,9 @@ REBORN_OVERRIDE_SRCDIR_RSYNC_EXCLUSIONS = --exclude=/target --exclude=/out --exc
 REBORN_REDISTRIBUTE = NO
 
 define REBORN_BUILD_CMDS
+	$(TARGET_CC) $(TARGET_CFLAGS) -fPIC -shared -Wl,-soname,libpulse.so.0 \
+		$(TARGET_LDFLAGS) -Wl,-z,relro,-z,now -o $(@D)/libpulse.so.0 \
+		$(@D)/crates/reborn-audio/shim/pulse_shim.c -ldl -lpthread -lm
 	$(TARGET_CC) $(TARGET_CFLAGS) -Os -Wall -Wextra -Werror -I$(STAGING_DIR)/usr/include/libdrm \
 		$(BR2_EXTERNAL_Y2LINUX_PATH)/../tools/graphics/reborn-splash.c \
 		$(TARGET_LDFLAGS) -Wl,-z,relro,-z,now -ldrm -o $(@D)/reborn-splash
@@ -25,6 +28,7 @@ define REBORN_BUILD_CMDS
 endef
 
 define REBORN_INSTALL_TARGET_CMDS
+	$(INSTALL) -D -m 0755 $(@D)/libpulse.so.0 $(TARGET_DIR)/usr/lib/reborn/libpulse.so.0
 	$(INSTALL) -D -m 0755 $(@D)/reborn-splash $(TARGET_DIR)/usr/libexec/reborn-splash
 	$(INSTALL) -D -m 0755 $(REBORN_PKGDIR)/reborn-boot-services $(TARGET_DIR)/usr/libexec/reborn-boot-services
 	$(INSTALL) -D -m 0644 $(REBORN_PKGDIR)/syslogd.conf $(TARGET_DIR)/etc/default/syslogd

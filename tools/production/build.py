@@ -102,6 +102,8 @@ def main():
     p.add_argument('--reuse-userspace',type=Path,help='verified production package whose root/data and rescue binaries are retained')
     p.add_argument('--owner-firmware',type=Path,help='ignored since RELEASE-49 (images carry no radio firmware)')
     a=p.parse_args();out=(PROJECT/a.output).resolve()
+    if a.public and a.reuse_userspace:
+        p.error('public Spotify builds require native userspace from source')
     if not out.is_relative_to(PROJECT/'out') or (out.exists() and not a.resume):p.error('fresh directory inside out required')
     out.mkdir(parents=True,exist_ok=True)
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=PROJECT,text=True).strip()
@@ -149,8 +151,12 @@ def main():
     if not a.reuse_userspace:
         apply_buildroot_modernization(source)
         apply_ffmpeg9(source, PROJECT/'.cache/buildroot-dl')
-    lastfm_key(out)
-    report_upload_key(out)
+    if a.public:
+        for credential in ('lastfm-api.json', 'report-upload.json'):
+            (out / credential).unlink(missing_ok=True)
+    else:
+        lastfm_key(out)
+        report_upload_key(out)
     env=os.environ.copy();env.pop('Y2_PUBLIC_KEY_FILE',None)
     env.pop('Y2_OWNER_FIRMWARE',None)
     build_id = versions.get('build_id', 'Y2LINUX-REBORN-PREMIUM-' + versions['rootfs_version'].rsplit('.', 1)[-1].zfill(2))

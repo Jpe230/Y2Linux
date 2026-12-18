@@ -16,8 +16,6 @@ sh "$project/buildroot/board/y2/post-build.sh" "$target"
 # Fresh output required: never sanitize or reuse a live system tree.
 [ ! -e "$target/root/.ssh/authorized_keys" ]
 rmdir "$target/etc/dropbear" "$target/root/.ssh"
-ln -s /data/ssh/host-keys "$target/etc/dropbear"
-ln -s /data/ssh/authorized_keys.d "$target/root/.ssh"
 mkdir -p "$target/data" "$target/media/sd" "$target/etc/y2linux"
 printf '%s\n' 1 > "$target/etc/y2linux/layout-version"
 if [ -x "$target/usr/libexec/reborn-splash" ]; then
@@ -71,11 +69,28 @@ if [ -e "$target/usr/bin/python3" ] || ls -d "$target"/usr/lib/python3* >/dev/nu
 fi
 install -m 755 "$Y2_ARTIFACT_DIR/y2-usb-status" "$target/usr/sbin/y2-usb-status"
 printf '%s\n' y2-platform-v1 > "$target/etc/y2linux/platform-contract"
-# The one OpenSSH build directory of this configuration (version follows Buildroot's pin).
-set -- "$Y2_ARTIFACT_DIR"/buildroot/build/openssh-[0-9]*/sftp-server
-[ "$#" -eq 1 ] && [ -f "$1" ] || { echo "expected exactly one OpenSSH sftp-server build: $*" >&2; exit 1; }
-install -m 755 "$1" "$target/usr/libexec/y2-sftp-server"
-install -m 644 "$project/tools/update/trust.json" "$target/etc/y2linux/update-trust.json"
+# Both defconfigs share the platform overlay. Only the developer profile includes SSH.
+if grep -qx 'BR2_PACKAGE_DROPBEAR=y' "$Y2_ARTIFACT_DIR/buildroot/.config"; then
+    ln -s /data/ssh/host-keys "$target/etc/dropbear"
+    ln -s /data/ssh/authorized_keys.d "$target/root/.ssh"
+    set -- "$Y2_ARTIFACT_DIR"/buildroot/build/openssh-[0-9]*/sftp-server
+    [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "expected exactly one OpenSSH sftp-server build: $*" >&2; exit 1; }
+    install -m 755 "$1" "$target/usr/libexec/y2-sftp-server"
+else
+    rm -f "$target/etc/init.d/S50dropbear" "$target/etc/default/dropbear" \
+        "$target/usr/libexec/y2/ssh-supervise" "$target/usr/libexec/sftp-server"
+    # No SSH or bundled playback engine, including stale outputs of an incremental build.
+    for file in usr/sbin/dropbear usr/sbin/sshd usr/libexec/y2-sftp-server etc/init.d/S50dropbear \
+                usr/libexec/soloist usr/bin/soloist usr/libexec/y2/ssh-supervise; do
+        if [ -e "$target/$file" ] || [ -L "$target/$file" ]; then
+            echo "Unexpected production file $file. Start with a clean build." >&2
+            exit 1
+        fi
+    done
+    test -x "$target/usr/lib/reborn/libpulse.so.0"
+fi
+# Source preview. Enable the fork's release key only when recovery and rollback are qualified.
+printf '%s\n' '{"schema":1,"keys":[]}' > "$target/etc/y2linux/update-trust.json"
 install -m 644 "$project/tools/update/channel.json" "$target/etc/y2linux/update-channel.json"
 # Last.fm: the owner's app key when the build has one (tools/production/build.py).
 rm -f "$target/usr/share/reborn/lastfm-api.json"
